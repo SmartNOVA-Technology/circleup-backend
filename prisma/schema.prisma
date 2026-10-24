@@ -1,0 +1,11 @@
+// Foundation only. Approved consolidated schema has not been supplied.
+// No domain models or production migrations may be inferred from this file.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
