@@ -1,4 +1,8 @@
 import {
+  LifecycleCompatibility,
+  inspectCompatibilitySchema,
+} from './lifecycle-compatibility.js';
+import {
   Global,
   Injectable,
   Module,
@@ -23,6 +27,10 @@ export class DatabaseService
 {
   constructor(config: ConfigService) {
     super({
+      omit: {
+        user: { lifecycleVersion: true, authorizationGeneration: true },
+        workspace: { authorizationGeneration: true },
+      },
       adapter: new PrismaPg(
         databaseOptions(config.getOrThrow<string>('DATABASE_URL')),
       ),
@@ -32,12 +40,15 @@ export class DatabaseService
   }
   async onModuleInit() {
     await this.$connect();
-    await this.$queryRaw`SELECT 1`;
+    await inspectCompatibilitySchema(this, true);
   }
   async onApplicationShutdown() {
     await this.$disconnect();
   }
 }
 @Global()
-@Module({ providers: [DatabaseService], exports: [DatabaseService] })
+@Module({
+  providers: [DatabaseService, LifecycleCompatibility],
+  exports: [DatabaseService, LifecycleCompatibility],
+})
 export class DatabaseModule {}

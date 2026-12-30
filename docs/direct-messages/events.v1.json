@@ -1,0 +1,123 @@
+{
+  "version": "1.0.0",
+  "policy": "v3.5 CU-DM-001\u2013008",
+  "path": "/api/v1/chat/socket.io",
+  "clientEvents": {
+    "dm.requests.subscribe": {
+      "required": {},
+      "optional": {
+        "cursor": "UUID of owned eligible request",
+        "limit": "integer 1..100, default 30",
+        "eventCursor": "previously authorized DM_REQUEST_* outbox UUID"
+      },
+      "success": "DmRequestPageResponse; no conversation contents"
+    },
+    "dm.subscribe": {
+      "required": {
+        "conversationId": "UUID of accepted eligible conversation"
+      },
+      "optional": {
+        "cursor": "same-conversation message UUID",
+        "limit": "integer 1..100, default 30",
+        "eventCursor": "previously authorized conversation event UUID"
+      },
+      "success": "{conversation: DmConversationResponse, items: ChatMessageResponse[], nextCursor: UUID|null}"
+    },
+    "dm.unsubscribe": {
+      "required": {
+        "conversationId": "UUID"
+      },
+      "optional": {},
+      "success": "{}"
+    },
+    "dm.send": {
+      "required": ["conversationId", "clientMessageId"],
+      "optional": ["replyToMessageId", "text", "attachmentIds"],
+      "success": "ChatMessageResponse",
+      "attachmentPolicy": "At most five distinct READY owned file IDs in the same context; an active message needs text or a READY file; edit deadline/version unchanged."
+    },
+    "dm.edit": {
+      "required": ["conversationId", "messageId", "version"],
+      "optional": ["text", "attachmentIds"],
+      "success": "ChatMessageResponse",
+      "attachmentPolicy": "At most five distinct READY owned file IDs in the same context; an active message needs text or a READY file; edit deadline/version unchanged."
+    },
+    "dm.delete": {
+      "required": {
+        "conversationId": "UUID",
+        "messageId": "UUID",
+        "version": "positive integer"
+      },
+      "optional": {},
+      "success": "ChatMessageResponse tombstone"
+    },
+    "dm.react": {
+      "required": {
+        "conversationId": "UUID",
+        "messageId": "UUID",
+        "emoji": "validated Unicode emoji sequence, max 32 code points"
+      },
+      "optional": {},
+      "success": "ChatReactionResponse[]"
+    },
+    "dm.unreact": {
+      "required": {
+        "conversationId": "UUID",
+        "messageId": "UUID",
+        "emoji": "validated Unicode emoji sequence"
+      },
+      "optional": {},
+      "success": "ChatReactionResponse[]"
+    },
+    "dm.read": {
+      "required": {
+        "conversationId": "UUID",
+        "messageId": "visible same-conversation UUID"
+      },
+      "optional": {},
+      "success": "ChatReadResponse; own read marker and incoming-only unread count"
+    },
+    "dm.report": {
+      "required": {
+        "conversationId": "UUID",
+        "messageId": "visible same-conversation UUID",
+        "reason": "nonempty validated text max 500 code points"
+      },
+      "optional": {},
+      "success": "ChatReportResponse; no case evidence access"
+    }
+  },
+  "serverEvents": {
+    "dm.event.v1": {
+      "common": ["eventId", "conversationId", "type"],
+      "variants": {
+        "message.invalidated": ["messageId", "version"],
+        "conversation.changed": []
+      },
+      "ackRequired": true
+    },
+    "dm.request.v1": {
+      "required": ["eventId", "requestId", "status"],
+      "ackRequired": true
+    },
+    "dm.access.revoked.v1": {
+      "required": ["conversationId"],
+      "action": "evict cached content and subscription"
+    }
+  },
+  "recovery": "eventCursor is a previously authorized outbox event ID; 30-second overlap and client ACK/receipt deduplication; bounded 100 events per poll; cursor/limit for current message pages",
+  "auth": "Same live customer JWT and shared five-connection cap as workspace chat; no staff/workspace-role bypass; both accounts/consent/blocks rechecked at emission",
+  "privacy": "No message body/report reason/block direction in events; read/hide invalidations are actor-only; request status never grants pre-consent content",
+  "ack": {
+    "success": {
+      "ok": true,
+      "data": "event-specific response"
+    },
+    "failure": {
+      "ok": false,
+      "code": "safe HTTP-like status; no content/block direction/internal error"
+    },
+    "unknownFields": "rejected",
+    "serverEventAck": "client calls supplied acknowledgment callback; persist eventId and deduplicate replays"
+  }
+}

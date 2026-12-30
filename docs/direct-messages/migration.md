@@ -1,0 +1,13 @@
+# Migration nine — private direct messages
+
+`20261025000500_private_direct_messages` is additive and transactional. All eight predecessor migrations remain unchanged; Prisma 7.10.1, adapter-pg and datasource configuration are preserved. Model count remains 47.
+
+Added fields: DirectMessageRequest.pairKey (nullable unique), contextWorkspaceId (nullable restrictive workspace FK); DirectConversation.consentRequestId (nullable unique restrictive request FK), closedAt. Existing participant hiddenAt, requests, blocks, messages, revisions, reactions, cursors, reports, audit/outbox and socket coordination are reused.
+
+No consent/context is fabricated. Legacy requests have NULL pair/context; legacy conversations have NULL consent proof and remain inaccessible through new APIs. A pair with legacy records cannot silently acquire replacement consent through the new request path; it needs an approved evidence-based migration workflow. Legacy foundation SQL constraints remain, including canonical pairs, exactly two distinct participants, same-context reply/cursor FKs and restrictive identity relations.
+
+New managed-record SQL guards require canonical bound requests, active shared eligibility at creation/acceptance, immutable terminal decisions, accepted matching consent, sticky closure, immutable block identities, live unblocked eligible peers for managed message writes, DB-time edit/version/length enforcement, and safe cancellation/closure on blocking. A partial conversation outbox-feed index supports replay. Legacy NULL-proof records remain under existing foundation constraints for historical compatibility, with application access failing closed; they are not treated as consented threads.
+
+Fresh migrations and eight-to-nine upgrades with synthetic legacy DM records run on disposable local PostgreSQL only. Test timestamp fixtures temporarily disable the creation-time guard only inside explicitly disposable synthetic transactions and restore it; deployed SQL guards are never weakened. Existing foundation constraint suites remain unchanged.
+
+The configured local development database was previously verified with eight migrations. CU-BE-011 does not migrate/reset it: migration nine remains pending a new approved inspection, private backup, restore rehearsal and controlled deployment. A populated target must preflight unexpected pairs, requests, account/workspace state and legacy-consent handling. Rollback is reviewed restore/forward-fix, never automatic reset or deletion of new accepted histories. Retention/erasure and production migration/role/lock/recovery reviews remain open.

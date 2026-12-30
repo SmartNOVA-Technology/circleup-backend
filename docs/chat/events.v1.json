@@ -1,0 +1,118 @@
+{
+  "version": "1.0.0",
+  "path": "/api/v1/chat/socket.io",
+  "transport": "websocket",
+  "auth": {
+    "token": "verified active CUSTOMER access JWT; no query tokens"
+  },
+  "clientEvents": {
+    "chat.subscribe": {
+      "required": [
+        "workspaceId"
+      ],
+      "optional": [
+        "cursor",
+        "limit",
+        "eventCursor"
+      ],
+      "ack": "room, bounded current message page and nextCursor"
+    },
+    "chat.unsubscribe": {
+      "required": [
+        "workspaceId"
+      ]
+    },
+    "chat.send": {
+      "required": [
+        "workspaceId",
+        "clientMessageId"
+      ],
+      "optional": [
+        "replyToMessageId",
+        "text",
+        "attachmentIds"
+      ],
+      "attachmentPolicy": "At most five distinct READY owned file IDs in the same context; an active message needs text or a READY file; edit deadline/version unchanged."
+    },
+    "chat.edit": {
+      "required": [
+        "workspaceId",
+        "messageId",
+        "version"
+      ],
+      "optional": [
+        "text",
+        "attachmentIds"
+      ],
+      "attachmentPolicy": "At most five distinct READY owned file IDs in the same context; an active message needs text or a READY file; edit deadline/version unchanged."
+    },
+    "chat.delete": {
+      "required": [
+        "workspaceId",
+        "messageId",
+        "version"
+      ]
+    },
+    "chat.react": {
+      "required": [
+        "workspaceId",
+        "messageId",
+        "emoji"
+      ]
+    },
+    "chat.unreact": {
+      "required": [
+        "workspaceId",
+        "messageId",
+        "emoji"
+      ]
+    },
+    "chat.read": {
+      "required": [
+        "workspaceId",
+        "messageId"
+      ]
+    },
+    "chat.report": {
+      "required": [
+        "workspaceId",
+        "messageId",
+        "reason"
+      ]
+    }
+  },
+  "serverEvents": {
+    "chat.event.v1": {
+      "common": [
+        "eventId",
+        "workspaceId",
+        "type",
+        "version"
+      ],
+      "variants": {
+        "message.invalidated": [
+          "messageId"
+        ],
+        "policy.changed": [
+          "policy"
+        ]
+      },
+      "ackRequired": true,
+      "recovery": "persist eventId as eventCursor; replay may duplicate, fetch current authorized content"
+    },
+    "chat.access.revoked.v1": {
+      "required": [
+        "workspaceId"
+      ],
+      "action": "discard room subscription and cached content; REST authorization already revoked"
+    }
+  },
+  "errors": {
+    "ack": {
+      "ok": false,
+      "code": "HTTP-like 400/401/403/404/409/429"
+    },
+    "handshake": "Chat connection refused; no token/session/content details"
+  },
+  "delivery": "Post-commit outbox, per-recipient authorization, client ACK/receipts, duplicate eventId suppression, bounded replay, no message bodies"
+}

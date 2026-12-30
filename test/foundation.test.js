@@ -15,6 +15,9 @@ import { createLogger } from '../dist/common/logger.js';
 import { hashStaffPassword } from '../dist/common/password.js';
 import { verify } from 'argon2';
 const base = {
+  MANAGEMENT_ACCESS_TOKEN_SECRET: 'b'.repeat(64),
+  MANAGEMENT_MFA_ENCRYPTION_KEY: 'c'.repeat(64),
+  CUSTOMER_ACCESS_TOKEN_SECRET: 'a'.repeat(64),
   DATABASE_URL: 'postgresql://user:secret@localhost:5432/test',
   CORS_ALLOWED_ORIGINS: 'http://localhost:3001',
 };
@@ -36,6 +39,19 @@ describe('configuration and security', () => {
     } catch (error) {
       expect(error.message).not.toContain('private-secret');
     }
+  });
+  it('accepts blank bootstrap fields only when disabled', () => {
+    const input = {
+      ...base,
+      BOOTSTRAP_SUPER_ADMIN_EMAIL: '',
+      BOOTSTRAP_SUPER_ADMIN_PASSWORD: '',
+    };
+    expect(validateEnvironment(input).BOOTSTRAP_SUPER_ADMIN_ENABLED).toBe(
+      false,
+    );
+    expect(() =>
+      validateEnvironment({ ...input, BOOTSTRAP_SUPER_ADMIN_ENABLED: 'true' }),
+    ).toThrow();
   });
   it('configures bounded database connections', () => {
     expect(databaseOptions(base.DATABASE_URL)).toEqual({
@@ -145,7 +161,11 @@ describe('application HTTP integration (mocked database)', () => {
       .expect(500);
     expect(response.text).not.toContain('private');
     expect(response.headers['x-request-id']).not.toContain('@');
-    expect(response.body.error.message).toBe('Internal server error');
+    expect(response.body).toEqual({
+      code: 'HTTP_500',
+      message: 'Internal server error',
+      correlationId: response.headers['x-request-id'],
+    });
   });
   it('permits only configured CORS origins', async () => {
     const allowed = await request(app.getHttpServer())

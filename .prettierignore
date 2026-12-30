@@ -4,3 +4,32 @@ coverage/
 src/generated/
 package-lock.json
 prisma/schema.prisma
+
+# Canonical user-supplied handoff: preserve reference formatting
+CODEX-START.md
+README-FIRST.md
+CircleUp-Backend-CODEX-START.md
+docs/governance/
+docs/communications/
+docs/chat/
+docs/contracts/
+docs/backend/
+
+# Approved v3.4 policy: preserve user-supplied reference formatting
+docs/implementation/CU-BE-010-CHAT-POLICY-v3.4.md
+
+# Approved CU-BE-011 implementation handoff: preserve user-supplied reference formatting
+docs/implementation/CU-BE-011-CODEX-PROMPT.md
+
+# Approved CU-BE-012 handoff/checklist: preserve user-supplied requirements formatting
+docs/implementation/CU-BE-012-CODEX-PROMPT.md
+docs/implementation/CU-BE-012-ACCEPTANCE-CHECKLIST.md
+
+# User-supplied CU-BE-012 reference handoff copy
+README-FIRST copy.md
+
+# Approved CU-BE-013 implementation handoff
+docs/implementation/CU-BE-013-CODEX-PROMPT.md
+
+# Approved CU-BE-013 reference handoff copy
+README-FIRST copy 2.md

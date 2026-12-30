@@ -1,0 +1,89 @@
+openapi: 3.0.3
+info:
+  title: CircleUp Communications API — v3.2 proposed addon
+  version: 0.1.0-draft
+  description: Partial contract starter, not a complete frozen OpenAPI definition.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    customerBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateMessageInput:
+      type: object
+      required: [clientMessageId]
+      properties:
+        clientMessageId: { type: string, minLength: 1, maxLength: 128 }
+        text: { type: string, maxLength: 2000 }
+        replyToMessageId: { type: string, format: uuid }
+        attachmentIds:
+          type: array
+          items: { type: string, format: uuid }
+    DMRequestInput:
+      type: object
+      required: [recipientUserId]
+      properties:
+        recipientUserId: { type: string, format: uuid }
+    UploadIntentInput:
+      type: object
+      required: [contextType, fileName, mimeType, byteSize]
+      properties:
+        contextType: { type: string, enum: [WORKSPACE, DM] }
+        workspaceId: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        fileName: { type: string, maxLength: 255 }
+        mimeType: { type: string, maxLength: 120 }
+        byteSize: { type: integer, format: int64, minimum: 1 }
+paths:
+  /dm/requests:
+    post:
+      security: [{ customerBearer: [] }]
+      operationId: createDMRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DMRequestInput' }
+      responses:
+        '202': { description: DM request queued or accepted for processing }
+        '401': { description: Unauthorized }
+        '429': { description: Rate limited }
+  /dm/requests/{requestId}/accept:
+    post:
+      security: [{ customerBearer: [] }]
+      operationId: acceptDMRequest
+      parameters:
+        - { in: path, name: requestId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Conversation accepted or retrieved }
+        '403': { description: Not the recipient }
+  /dm/conversations/{conversationId}/messages:
+    post:
+      security: [{ customerBearer: [] }]
+      operationId: sendDMMessage
+      parameters:
+        - { in: path, name: conversationId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateMessageInput' }
+      responses:
+        '201': { description: Message created or idempotent result }
+        '403': { description: Not a permitted participant }
+  /chat/attachments/upload-intents:
+    post:
+      security: [{ customerBearer: [] }]
+      operationId: createChatAttachmentIntent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UploadIntentInput' }
+      responses:
+        '201': { description: Short-lived upload intent issued }
+        '413': { description: Payload too large }
+        '415': { description: Unsupported media type }

@@ -1,0 +1,739 @@
+// CircleUp consolidated implementation draft v2.9 — customer + independent staff identities
+// Business rules override convenience cascades. All security checks belong in NestJS.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+  DELETION_PENDING
+}
+enum WorkspaceKind {
+  PERSONAL
+  GROUP
+  BUSINESS
+}
+enum WorkspaceStatus {
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+enum MembershipStatus {
+  ACTIVE
+  REMOVED
+}
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+}
+enum TokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+enum TransferStatus {
+  PENDING
+  ACCEPTED
+  CANCELLED
+  EXPIRED
+}
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum ScanStatus {
+  PENDING
+  CLEAN
+  REJECTED
+}
+enum ErasureStatus {
+  REQUESTED
+  BLOCKED
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+enum HoldStatus {
+  ACTIVE
+  RELEASED
+}
+enum TaskAssignmentSource {
+  DIRECT
+  SELF_ASSIGNED
+  VOLUNTEERED
+}
+enum AssistanceRequestStatus {
+  PENDING_HELPER
+  PENDING_APPROVAL
+  APPROVED
+  AUTO_APPROVED
+  REJECTED
+  DECLINED
+  CANCELLED
+}
+model User {
+  id                 String @id @default(uuid()) @db.Uuid
+  emailNormalized    String @unique @db.VarChar(320)
+  passwordHash       String @db.Text
+  status             UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt    DateTime? @db.Timestamptz(3)
+  passwordChangedAt  DateTime? @db.Timestamptz(3)
+  lastLoginAt        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime? @db.Timestamptz(3)
+  profile            Profile?
+  sessions           Session[]
+  authTokens         AuthToken[]
+  memberships        WorkspaceMember[]
+  createdWorkspaces  Workspace[] @relation("WorkspaceCreator")
+  ownedWorkspaces    Workspace[] @relation("WorkspaceOwner")
+  issuedInvitations  WorkspaceInvitation[] @relation("InviteIssuer")
+  acceptedInvites    WorkspaceInvitation[] @relation("InviteAcceptor")
+  transfersFrom      OwnershipTransfer[] @relation("TransferFrom")
+  transfersTo        OwnershipTransfer[] @relation("TransferTo")
+  createdPlans       Plan[] @relation("PlanCreator")
+  archivedPlans      Plan[] @relation("PlanArchiver")
+  deletedPlans       Plan[] @relation("PlanDeleter")
+  createdTasks       Task[] @relation("TaskCreator")
+  assignedTasks      Task[] @relation("TaskAssignee")
+  deletedTasks       Task[] @relation("TaskDeleter")
+  taskCollaborations TaskCollaborator[] @relation("CollaboratorUser")
+  addedCollaborators TaskCollaborator[] @relation("CollaboratorAdder")
+  suggestionsMade    CollaboratorSuggestion[] @relation("SuggestionMaker")
+  suggestionsTarget  CollaboratorSuggestion[] @relation("SuggestionTarget")
+  suggestionsResolved CollaboratorSuggestion[] @relation("SuggestionResolver")
+  commentsAuthored   TaskComment[] @relation("CommentAuthor")
+  commentsDeleted    TaskComment[] @relation("CommentDeleter")
+  attachmentsUploaded TaskAttachment[]
+  notifications      Notification[]
+  notificationSettings NotificationPreference?
+  auditActions       AuditEvent[]
+  erasureRequests    ErasureRequest[]
+  legalHolds         LegalHold[] @relation("LegalHoldSubject")
+  legalHoldsCreated  LegalHold[] @relation("LegalHoldCreator")
+  assistanceRequested TaskAssistanceRequest[] @relation("AssistanceRequester")
+  assistanceAsHelper TaskAssistanceRequest[] @relation("AssistanceHelper")
+  assistanceReviewed TaskAssistanceRequest[] @relation("AssistanceReviewer")
+  authoredChatMessages ChatMessage[] @relation("ChatMessageAuthor")
+  chatReactions ChatReaction[]
+  chatReadCursors ChatReadCursor[]
+  chatReports ChatMessageReport[]
+  uploadedChatFiles ChatAttachment[] @relation("ChatAttachmentUploader")
+  dmParticipants DirectConversationParticipant[]
+  dmRequestsSent DirectMessageRequest[] @relation("DMRequestSender")
+  dmRequestsReceived DirectMessageRequest[] @relation("DMRequestRecipient")
+  userBlocksMade UserBlock[] @relation("UserBlockActor")
+  userBlocksReceived UserBlock[] @relation("UserBlockTarget")
+  @@index([status, deletedAt])
+}
+
+model Profile {
+  id             String @id @default(uuid()) @db.Uuid
+  userId         String @unique @db.Uuid
+  displayName    String @db.VarChar(120)
+  givenName      String? @db.VarChar(120)
+  familyName     String? @db.VarChar(120)
+  avatarObjectKey String? @db.Text
+  locale         String? @db.VarChar(24)
+  timeZone       String? @db.VarChar(64)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime? @db.Timestamptz(3)
+  user           User @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model Session {
+  id               String @id @default(uuid()) @db.Uuid
+  userId           String @db.Uuid
+  refreshTokenHash String @unique @db.Text
+  tokenFamilyId    String @db.Uuid
+  deviceLabel      String? @db.VarChar(120)
+  expiresAt        DateTime @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+  rotatedAt        DateTime? @db.Timestamptz(3)
+  lastUsedAt       DateTime? @db.Timestamptz(3)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  user             User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId, revokedAt])
+  @@index([tokenFamilyId])
+}
+
+model AuthToken {
+  id         String @id @default(uuid()) @db.Uuid
+  userId     String @db.Uuid
+  purpose    TokenPurpose
+  tokenHash  String @unique @db.Text
+  expiresAt  DateTime @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  user       User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId, purpose, expiresAt])
+}
+
+model Workspace {
+  id            String @id @default(uuid()) @db.Uuid
+  kind          WorkspaceKind
+  status        WorkspaceStatus @default(ACTIVE)
+  name          String @db.VarChar(160)
+  description   String? @db.Text
+  createdById   String @db.Uuid
+  ownerUserId   String @db.Uuid
+  version       Int @default(1)
+  archivedAt    DateTime? @db.Timestamptz(3)
+  deletedAt     DateTime? @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  creator       User @relation("WorkspaceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  owner         User @relation("WorkspaceOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  members       WorkspaceMember[]
+  invitations   WorkspaceInvitation[]
+  transfers     OwnershipTransfer[]
+  plans         Plan[]
+  notifications Notification[]
+  chatRoom      WorkspaceChatRoom?
+  auditEvents   AuditEvent[]
+  @@index([ownerUserId, status])
+  @@index([kind, status])
+}
+
+model WorkspaceMember {
+  id          String @id @default(uuid()) @db.Uuid
+  workspaceId String @db.Uuid
+  userId      String @db.Uuid
+  role        WorkspaceRole @default(MEMBER)
+  status      MembershipStatus @default(ACTIVE)
+  joinedAt    DateTime @default(now()) @db.Timestamptz(3)
+  removedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  user        User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@unique([workspaceId, userId])
+  @@index([userId, status])
+  @@index([workspaceId, status, role])
+}
+
+model WorkspaceInvitation {
+  id                      String @id @default(uuid()) @db.Uuid
+  workspaceId             String @db.Uuid
+  inviteeEmailNormalized  String @db.VarChar(320)
+  tokenHash               String @unique @db.Text
+  issuedByUserId          String @db.Uuid
+  acceptedByUserId        String? @db.Uuid
+  expiresAt               DateTime @db.Timestamptz(3)
+  consumedAt              DateTime? @db.Timestamptz(3)
+  revokedAt               DateTime? @db.Timestamptz(3)
+  createdAt               DateTime @default(now()) @db.Timestamptz(3)
+  workspace               Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  issuer                  User @relation("InviteIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  acceptor                User? @relation("InviteAcceptor", fields: [acceptedByUserId], references: [id], onDelete: Restrict)
+  @@index([workspaceId, inviteeEmailNormalized])
+  @@index([expiresAt, consumedAt, revokedAt])
+}
+
+model OwnershipTransfer {
+  id           String @id @default(uuid()) @db.Uuid
+  workspaceId  String @db.Uuid
+  fromUserId   String @db.Uuid
+  toUserId     String @db.Uuid
+  status       TransferStatus @default(PENDING)
+  initiatedAt  DateTime @default(now()) @db.Timestamptz(3)
+  acceptedAt   DateTime? @db.Timestamptz(3)
+  expiresAt    DateTime @db.Timestamptz(3)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  fromUser     User @relation("TransferFrom", fields: [fromUserId], references: [id], onDelete: Restrict)
+  toUser       User @relation("TransferTo", fields: [toUserId], references: [id], onDelete: Restrict)
+  @@index([workspaceId, status])
+}
+
+model Plan {
+  id           String @id @default(uuid()) @db.Uuid
+  workspaceId  String @db.Uuid
+  createdById  String @db.Uuid
+  title        String @db.VarChar(240)
+  description  String? @db.Text
+  dueAt        DateTime? @db.Timestamptz(3)
+  archivedAt   DateTime? @db.Timestamptz(3)
+  archivedById String? @db.Uuid
+  deletedAt    DateTime? @db.Timestamptz(3)
+  deletedById  String? @db.Uuid
+  version      Int @default(1)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  creator      User @relation("PlanCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  archiver     User? @relation("PlanArchiver", fields: [archivedById], references: [id], onDelete: Restrict)
+  deleter      User? @relation("PlanDeleter", fields: [deletedById], references: [id], onDelete: Restrict)
+  tasks        Task[]
+  @@index([workspaceId, deletedAt, archivedAt])
+  @@index([workspaceId, createdAt, id])
+}
+
+model Task {
+  id             String @id @default(uuid()) @db.Uuid
+  planId         String @db.Uuid
+  createdById    String @db.Uuid
+  assigneeUserId String? @db.Uuid
+  title          String @db.VarChar(240)
+  description    String? @db.Text
+  dueAt          DateTime? @db.Timestamptz(3)
+  status         TaskStatus @default(TODO)
+  version        Int @default(1)
+  deletedAt      DateTime? @db.Timestamptz(3)
+  deletedById    String? @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  plan           Plan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  creator        User @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignee       User? @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: Restrict)
+  deleter        User? @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: Restrict)
+  collaborators  TaskCollaborator[]
+  assignmentSource TaskAssignmentSource?
+  assistanceRequests TaskAssistanceRequest[]
+  suggestions    CollaboratorSuggestion[]
+  comments       TaskComment[]
+  attachments    TaskAttachment[]
+  @@index([planId, deletedAt, status])
+  @@index([assigneeUserId, status, dueAt])
+  @@index([planId, createdAt, id])
+}
+
+model TaskCollaborator {
+  taskId        String @db.Uuid
+  userId        String @db.Uuid
+  addedByUserId String @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  removedAt     DateTime? @db.Timestamptz(3)
+  task          Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user          User @relation("CollaboratorUser", fields: [userId], references: [id], onDelete: Restrict)
+  addedBy       User @relation("CollaboratorAdder", fields: [addedByUserId], references: [id], onDelete: Restrict)
+  @@id([taskId, userId])
+  @@index([userId, removedAt])
+}
+
+model CollaboratorSuggestion {
+  id                String @id @default(uuid()) @db.Uuid
+  taskId            String @db.Uuid
+  suggestedUserId   String @db.Uuid
+  suggestedByUserId String @db.Uuid
+  status            SuggestionStatus @default(PENDING)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  resolvedAt        DateTime? @db.Timestamptz(3)
+  resolvedByUserId  String? @db.Uuid
+  task              Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  target            User @relation("SuggestionTarget", fields: [suggestedUserId], references: [id], onDelete: Restrict)
+  suggester         User @relation("SuggestionMaker", fields: [suggestedByUserId], references: [id], onDelete: Restrict)
+  resolver          User? @relation("SuggestionResolver", fields: [resolvedByUserId], references: [id], onDelete: Restrict)
+  @@index([taskId, status])
+}
+
+model TaskComment {
+  id              String @id @default(uuid()) @db.Uuid
+  taskId          String @db.Uuid
+  authorUserId    String @db.Uuid
+  body            String @db.Text
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime? @db.Timestamptz(3)
+  deletedById     String? @db.Uuid
+  task            Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  author          User @relation("CommentAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+  deleter         User? @relation("CommentDeleter", fields: [deletedById], references: [id], onDelete: Restrict)
+  @@index([taskId, deletedAt, createdAt])
+}
+
+model TaskAttachment {
+  id               String @id @default(uuid()) @db.Uuid
+  taskId           String @db.Uuid
+  uploadedByUserId String @db.Uuid
+  objectKey        String @unique @db.Text
+  originalFilename String? @db.VarChar(255)
+  mimeType         String @db.VarChar(150)
+  sizeBytes        BigInt
+  scanStatus       ScanStatus @default(PENDING)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  deletedAt        DateTime? @db.Timestamptz(3)
+  task             Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  uploader         User @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  @@index([taskId, deletedAt])
+}
+
+model NotificationPreference {
+  userId            String @id @db.Uuid
+  emailReminders    Boolean @default(true)
+  pushReminders     Boolean @default(true)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  user              User @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model Notification {
+  id           String @id @default(uuid()) @db.Uuid
+  userId       String @db.Uuid
+  workspaceId  String? @db.Uuid
+  kind         String @db.VarChar(100)
+  safePayload  Json @default("{}")
+  readAt       DateTime? @db.Timestamptz(3)
+  deliveredAt  DateTime? @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  user         User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  workspace    Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditEvent {
+  id          String @id @default(uuid()) @db.Uuid
+  workspaceId String? @db.Uuid
+  actorUserId String? @db.Uuid
+  entityType  String @db.VarChar(80)
+  entityId    String @db.Uuid
+  action      String @db.VarChar(120)
+  fromStatus  String? @db.VarChar(80)
+  toStatus    String? @db.VarChar(80)
+  metadata    Json @default("{}")
+  occurredAt  DateTime @default(now()) @db.Timestamptz(3)
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  actor       User? @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  @@index([workspaceId, occurredAt])
+  @@index([entityType, entityId, occurredAt])
+}
+
+model OutboxEvent {
+  id          String @id @default(uuid()) @db.Uuid
+  kind        String @db.VarChar(100)
+  safePayload Json @default("{}")
+  attempts    Int @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  processedAt DateTime? @db.Timestamptz(3)
+  @@index([processedAt, createdAt])
+}
+
+model ErasureRequest {
+  id             String @id @default(uuid()) @db.Uuid
+  userId         String @db.Uuid
+  status         ErasureStatus @default(REQUESTED)
+  requestedAt    DateTime @default(now()) @db.Timestamptz(3)
+  dueAt          DateTime? @db.Timestamptz(3)
+  processedAt    DateTime? @db.Timestamptz(3)
+  noteCode       String? @db.VarChar(100)
+  user           User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@index([status, dueAt])
+}
+
+model LegalHold {
+  id              String @id @default(uuid()) @db.Uuid
+  subjectUserId   String @db.Uuid
+  createdByUserId String @db.Uuid
+  authorityRef    String @db.VarChar(240)
+  scope           String @db.VarChar(120)
+  status          HoldStatus @default(ACTIVE)
+  reviewAt        DateTime @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  releasedAt      DateTime? @db.Timestamptz(3)
+  subject         User @relation("LegalHoldSubject", fields: [subjectUserId], references: [id], onDelete: Restrict)
+  creator         User @relation("LegalHoldCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  @@index([subjectUserId, status])
+}
+
+// BR-TASK-009/010 extension — request state is server-managed; no PII embedded in event payloads.
+model TaskAssistanceRequest {
+  id                    String @id @default(uuid()) @db.Uuid
+  taskId                String @db.Uuid
+  requestedByUserId     String @db.Uuid
+  helperUserId          String @db.Uuid
+  status                AssistanceRequestStatus @default(PENDING_HELPER)
+  // Human-readable explanation is optional; may contain user-entered personal information.
+  requestMessage        String? @db.VarChar(500)
+  reviewReason          String? @db.VarChar(500)
+  helperRespondedAt     DateTime? @db.Timestamptz(3)
+  reviewStartsAt        DateTime? @db.Timestamptz(3)
+  autoApproveAt         DateTime? @db.Timestamptz(3)
+  reviewedAt            DateTime? @db.Timestamptz(3)
+  reviewedByUserId      String? @db.Uuid
+  resolvedAt            DateTime? @db.Timestamptz(3)
+  createdAt             DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+  version               Int @default(1)
+  task                  Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  requester             User @relation("AssistanceRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  helper                User @relation("AssistanceHelper", fields: [helperUserId], references: [id], onDelete: Restrict)
+  reviewer              User? @relation("AssistanceReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+  @@index([status, autoApproveAt])
+  @@index([taskId, status])
+  @@index([helperUserId, status])
+  @@index([requestedByUserId, createdAt])
+}
+
+// INTERNAL MANAGEMENT STAFF. Never infer staff rights from User/WorkspaceMember.
+enum ManagementRole {
+  SUPER_ADMIN
+  ADMIN
+  OPS
+  CUSTOMER_SERVICE
+}
+
+enum ManagementStaffStatus {
+  PENDING_SETUP
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum ManagementTokenPurpose {
+  INVITATION
+  PASSWORD_RESET
+  MFA_RECOVERY
+}
+
+enum ManagementMfaType {
+  TOTP
+  PASSKEY
+}
+
+model ManagementStaff {
+  id              String                @id @default(uuid()) @db.Uuid
+  emailNormalized String                @unique @db.VarChar(320)
+  role            ManagementRole
+  status          ManagementStaffStatus @default(PENDING_SETUP)
+  emailVerifiedAt DateTime?             @db.Timestamptz(3)
+  mfaEnrolledAt   DateTime?             @db.Timestamptz(3)
+  mustChangePassword Boolean           @default(true)
+  bootstrapAccount Boolean             @default(false)
+  createdAt       DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @db.Timestamptz(3)
+  disabledAt      DateTime?             @db.Timestamptz(3)
+  credential      ManagementCredential?
+  sessions        ManagementSession[]
+  factors         ManagementMfaFactor[]
+  invitationsSent ManagementInvitation[] @relation("ManagementInviteIssuer")
+  invitationsAccepted ManagementInvitation[] @relation("ManagementInviteRecipient")
+  auditEvents     ManagementAuditEvent[] @relation("ManagementAuditActor")
+  @@index([role, status])
+}
+
+model ManagementCredential {
+  staffId          String   @id @db.Uuid
+  passwordHash     String   @db.Text
+  passwordChangedAt DateTime? @db.Timestamptz(3)
+  failedLoginCount Int      @default(0)
+  lockedUntil      DateTime? @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  staff            ManagementStaff @relation(fields: [staffId], references: [id], onDelete: Restrict)
+}
+
+model ManagementSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  staffId          String    @db.Uuid
+  refreshTokenHash String    @unique @db.Text
+  tokenFamilyId    String    @db.Uuid
+  mfaVerifiedAt    DateTime  @db.Timestamptz(3)
+  expiresAt        DateTime  @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  staff            ManagementStaff @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  @@index([staffId, revokedAt])
+  @@index([tokenFamilyId])
+}
+
+model ManagementMfaFactor {
+  id                 String  @id @default(uuid()) @db.Uuid
+  staffId            String  @db.Uuid
+  type               ManagementMfaType
+  encryptedSecret    String? @db.Text // TOTP only; decrypt using external KMS-managed key
+  publicKeyCredential Json? // passkey metadata only, no private keys
+  enabledAt          DateTime? @db.Timestamptz(3)
+  revokedAt          DateTime? @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  staff              ManagementStaff @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  @@index([staffId, revokedAt])
+}
+
+model ManagementInvitation {
+  id                String @id @default(uuid()) @db.Uuid
+  invitedEmail      String @db.VarChar(320)
+  assignedRole      ManagementRole
+  tokenHash         String @unique @db.Text
+  createdByStaffId  String @db.Uuid
+  acceptedByStaffId String? @db.Uuid
+  expiresAt         DateTime @db.Timestamptz(3)
+  acceptedAt        DateTime? @db.Timestamptz(3)
+  revokedAt         DateTime? @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  issuer            ManagementStaff @relation("ManagementInviteIssuer", fields: [createdByStaffId], references: [id], onDelete: Restrict)
+  recipient         ManagementStaff? @relation("ManagementInviteRecipient", fields: [acceptedByStaffId], references: [id], onDelete: Restrict)
+  @@index([invitedEmail, expiresAt])
+}
+
+model ManagementAuditEvent {
+  id           String @id @default(uuid()) @db.Uuid
+  actorStaffId String? @db.Uuid // null permitted for controlled bootstrap/system events
+  action       String @db.VarChar(120)
+  targetType   String @db.VarChar(80)
+  targetId     String? @db.Uuid
+  purposeCode  String? @db.VarChar(100)
+  outcome      String @db.VarChar(32)
+  safeMetadata Json @default("{}")
+  occurredAt   DateTime @default(now()) @db.Timestamptz(3)
+  actor        ManagementStaff? @relation("ManagementAuditActor", fields: [actorStaffId], references: [id], onDelete: Restrict)
+  @@index([actorStaffId, occurredAt])
+  @@index([targetType, targetId, occurredAt])
+}
+
+// === v3.2 communications draft: schema must pass prisma validate before adoption ===
+enum ChatMessageStatus {
+  ACTIVE
+  DELETED
+  MODERATED
+}
+enum ChatAttachmentStatus {
+  PENDING_UPLOAD
+  SCANNING
+  READY
+  REJECTED
+  DELETED
+}
+enum DirectMessageRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+model WorkspaceChatRoom {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @unique @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  messages ChatMessage[]
+}
+model DirectConversation {
+  id String @id @default(uuid()) @db.Uuid
+  pairKey String @unique @db.VarChar(80)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  participants DirectConversationParticipant[]
+  messages ChatMessage[]
+}
+model DirectConversationParticipant {
+  id String @id @default(uuid()) @db.Uuid
+  conversationId String @db.Uuid
+  userId String @db.Uuid
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+  hiddenAt DateTime? @db.Timestamptz(3)
+  conversation DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@unique([conversationId, userId])
+  @@index([userId, joinedAt])
+}
+model DirectMessageRequest {
+  id String @id @default(uuid()) @db.Uuid
+  senderId String @db.Uuid
+  recipientId String @db.Uuid
+  status DirectMessageRequestStatus @default(PENDING)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  sender User @relation("DMRequestSender", fields: [senderId], references: [id], onDelete: Restrict)
+  recipient User @relation("DMRequestRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  @@index([recipientId, status, createdAt])
+  @@index([senderId, status, createdAt])
+}
+model UserBlock {
+  id String @id @default(uuid()) @db.Uuid
+  blockerId String @db.Uuid
+  blockedId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  blocker User @relation("UserBlockActor", fields: [blockerId], references: [id], onDelete: Restrict)
+  blocked User @relation("UserBlockTarget", fields: [blockedId], references: [id], onDelete: Restrict)
+  @@unique([blockerId, blockedId])
+}
+model ChatMessage {
+  id String @id @default(uuid()) @db.Uuid
+  roomId String? @db.Uuid
+  conversationId String? @db.Uuid
+  senderId String @db.Uuid
+  text String? @db.Text
+  replyToMessageId String? @db.Uuid
+  clientMessageId String @db.VarChar(128)
+  status ChatMessageStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  editedAt DateTime? @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+  room WorkspaceChatRoom? @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  conversation DirectConversation? @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  sender User @relation("ChatMessageAuthor", fields: [senderId], references: [id], onDelete: Restrict)
+  replyTo ChatMessage? @relation("ChatMessageReplies", fields: [replyToMessageId], references: [id], onDelete: Restrict)
+  replies ChatMessage[] @relation("ChatMessageReplies")
+  reactions ChatReaction[]
+  attachments ChatAttachment[]
+  reports ChatMessageReport[]
+  @@unique([senderId, clientMessageId])
+  @@index([roomId, createdAt, id])
+  @@index([conversationId, createdAt, id])
+}
+model ChatReaction {
+  id String @id @default(uuid()) @db.Uuid
+  messageId String @db.Uuid
+  userId String @db.Uuid
+  emoji String @db.VarChar(32)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@unique([messageId, userId, emoji])
+}
+model ChatReadCursor {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  roomId String? @db.Uuid
+  conversationId String? @db.Uuid
+  lastReadMessageId String? @db.Uuid
+  lastReadAt DateTime? @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  // Exclusive scope and conditional uniqueness are enforced in SQL migration.
+  @@index([userId, roomId])
+  @@index([userId, conversationId])
+}
+model ChatAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  messageId String? @db.Uuid
+  uploadedById String @db.Uuid
+  storageKey String @unique @db.Text
+  originalName String @db.VarChar(255)
+  claimedMime String @db.VarChar(120)
+  verifiedMime String? @db.VarChar(120)
+  byteSize BigInt
+  status ChatAttachmentStatus @default(PENDING_UPLOAD)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  scannedAt DateTime? @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+  message ChatMessage? @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  uploadedBy User @relation("ChatAttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  @@index([messageId, status])
+  @@index([uploadedById, status, createdAt])
+}
+model ChatMessageReport {
+  id String @id @default(uuid()) @db.Uuid
+  messageId String @db.Uuid
+  reporterId String @db.Uuid
+  reason String @db.VarChar(500)
+  status String @default("OPEN") @db.VarChar(32)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  @@index([messageId, status])
+  @@index([reporterId, createdAt])
+}

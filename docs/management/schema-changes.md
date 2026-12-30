@@ -1,0 +1,19 @@
+# CU-BE-004 database changes
+
+The original 37 domains, customer authentication infrastructure and earlier migrations remain preserved. Migration 20261024000300_management_auth_mfa is additive and applies only to disposable local PostgreSQL during this ticket. The implemented model count becomes 40.
+
+| Change                                         | Justification / security handling                                                                                                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ManagementAuthToken                            | Staff-only hashed SETUP, LOGIN and VERIFY_EMAIL capabilities with expiry, consumption, revocation and Restrict staff FK. Separate from customer AuthToken/Session and from full staff sessions. |
+| ManagementRecoveryCode                         | Staff-only SHA-256 code hashes, used/revoked timestamps and Restrict staff FK. Codes have 256-bit random entropy and are never stored in plaintext.                                             |
+| ManagementSession.rotatedAt                    | Explicit immutable refresh rotation evidence for staff families. Existing session model, issuer/audience and MFA verification timestamp remain independent.                                     |
+| ManagementMfaFactor.lastAcceptedStep           | Monotonic TOTP counter for replay rejection across API instances; default -1, lower bound CHECK.                                                                                                |
+| ManagementMfaFactor.enrollmentExpiresAt        | Bounded pending enrollment; cleared only after successful confirmation.                                                                                                                         |
+| Staff inverse relations and supporting indexes | Reflect real FKs for challenge/recovery records and efficient staff/purpose/expiry lookup.                                                                                                      |
+| One live TOTP partial unique index             | Prevent concurrent pending/active duplicate factor enrollment while allowing revoked history.                                                                                                   |
+| SQL update guards                              | Preserve factor identity/enabled material/counter, challenge consumption, recovery consumption and session rotation/revocation evidence.                                                        |
+| SQL revocation triggers                        | Invalidate staff sessions/challenges on status/role/security changes or credential hash replacement; revoking an enabled factor requires restricted setup again.                                |
+
+No customer columns, customer token audiences, workspace/task/chat constraints or initial migration SQL were changed. ManagementTokenPurpose from the reference remains reserved for future staff token workflows; ManagementAuthPurpose describes the distinct restricted challenge flow rather than misusing invitation/recovery enums. No passkey implementation or new personal fields were added.
+
+The SQL functions are invoker-rights functions. Application runtime roles must not own tables, disable triggers or have TRUNCATE/migration privileges. External key re-encryption, legal erasure and privileged recovery require reviewed migrations/procedures; evidence guards are not protection from a deliberately privileged database operator. The generated schema/ERD/PII inventory includes all 40 models and classifies codeHash as restricted credential data.

@@ -1,0 +1,1029 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CircleUp CU-BE-014A.1 Privacy Review Intake \u2014 DESIGN ONLY",
+    "version": "1.0.0-design",
+    "description": "Documentation contract dated 2026-11-01. Four proposed operations, not registered routes. Intake is not account action or legal compliance. No cancellation, staff capability, export or execution. All unknown body/query fields and repeated query keys are rejected; authenticated ACTIVE verified customers only."
+  },
+  "paths": {
+    "/api/v1/me/privacy/requests": {
+      "post": {
+        "operationId": "createPrivacyReviewRequest",
+        "tags": ["Customer privacy review intake"],
+        "summary": "Record self-only review intent; no account action.",
+        "security": [
+          {
+            "customerBearer": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input; safe HTTP_400.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Customer authentication or live eligibility failed.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency intent/version conflict.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Existing shared rate limit; Retry-After where provided.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Query, integrity or audit failure; no partial result.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Intake disabled or unavailable.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical idempotent replay; original immutable receipt.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyReviewResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New receipt, version 1; exactly one creation audit.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyReviewResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrivacyReviewInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPrivacyReviewRequests",
+        "tags": ["Customer privacy review intake"],
+        "summary": "List own immutable receipts, ascending UUID.",
+        "security": [
+          {
+            "customerBearer": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input; safe HTTP_400.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Customer authentication or live eligibility failed.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Subject-scoped request or cursor not found.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Existing shared rate limit; Retry-After where provided.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Query, integrity or audit failure; no partial result.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Intake disabled or unavailable.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success; no lifecycle execution.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyReviewPage"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Single decimal integer query value; no repeated/unknown keys."
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Own receipt UUID; foreign/missing cursor returns scoped 404."
+          }
+        ]
+      }
+    },
+    "/api/v1/me/privacy/requests/{requestId}": {
+      "get": {
+        "operationId": "getPrivacyReviewRequest",
+        "tags": ["Customer privacy review intake"],
+        "summary": "Read own receipt; foreign and absent IDs share 404.",
+        "security": [
+          {
+            "customerBearer": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input; safe HTTP_400.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Customer authentication or live eligibility failed.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Subject-scoped request or cursor not found.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Existing shared rate limit; Retry-After where provided.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Query, integrity or audit failure; no partial result.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Intake disabled or unavailable.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success; no lifecycle execution.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyReviewResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/me/privacy/dependencies": {
+      "get": {
+        "operationId": "getPrivacyReviewDependencies",
+        "tags": ["Customer privacy review intake"],
+        "summary": "Read self-relationship flags, not execution eligibility.",
+        "security": [
+          {
+            "customerBearer": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input; safe HTTP_400.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Customer authentication or live eligibility failed.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Existing shared rate limit; Retry-After where provided.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Query, integrity or audit failure; no partial result.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Intake disabled or unavailable.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafeError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success; no lifecycle execution.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store, including errors.",
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-request-id": {
+                "description": "Server-generated correlation UUID.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyDependencySummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "customerBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Existing customer realm only; live verified ACTIVE/session checks apply."
+      }
+    },
+    "schemas": {
+      "CreatePrivacyReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["CLOSURE_REVIEW", "DEACTIVATION_REVIEW", "EXPORT_REVIEW"]
+          },
+          "clientRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "enum": [0]
+          }
+        },
+        "required": ["kind", "clientRequestId", "expectedVersion"]
+      },
+      "PrivacyReviewResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["CLOSURE_REVIEW", "DEACTIVATION_REVIEW", "EXPORT_REVIEW"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["RECEIVED"]
+          },
+          "version": {
+            "type": "integer",
+            "enum": [1]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accountUnchanged": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "executionEnabled": {
+            "type": "boolean",
+            "enum": [false]
+          },
+          "noticeCode": {
+            "type": "string",
+            "enum": ["REVIEW_INTAKE_ONLY"]
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "Your review request was received. No account or workspace change, export or deletion has been performed. Review availability and any next steps require separate approval."
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "version",
+          "createdAt",
+          "accountUnchanged",
+          "executionEnabled",
+          "noticeCode",
+          "notice"
+        ]
+      },
+      "PrivacyReviewPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyReviewResponse"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": ["items", "nextCursor"]
+      },
+      "PrivacyDependencySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accountStatus": {
+            "type": "string",
+            "enum": ["ACTIVE"]
+          },
+          "accountUnchanged": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "executionEnabled": {
+            "type": "boolean",
+            "enum": [false]
+          },
+          "assessment": {
+            "type": "string",
+            "enum": ["INFORMATION_ONLY"]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": ["SELF_RELATIONSHIPS_ONLY"]
+          },
+          "reviewRequired": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "personalWorkspacePresent": {
+            "type": "boolean"
+          },
+          "sharedWorkspaceOwner": {
+            "type": "boolean"
+          },
+          "activeWorkspaceMembership": {
+            "type": "boolean"
+          },
+          "pendingOwnershipAction": {
+            "type": "boolean"
+          },
+          "pendingAssistanceParticipation": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asOf",
+          "accountStatus",
+          "accountUnchanged",
+          "executionEnabled",
+          "assessment",
+          "coverage",
+          "reviewRequired",
+          "personalWorkspacePresent",
+          "sharedWorkspaceOwner",
+          "activeWorkspaceMembership",
+          "pendingOwnershipAction",
+          "pendingAssistanceParticipation"
+        ]
+      },
+      "SafeError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^HTTP_(400|401|404|409|429|500|503)$"
+          },
+          "message": {
+            "type": "string",
+            "enum": [
+              "Invalid request",
+              "Not found",
+              "Internal server error",
+              "Request failed"
+            ]
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["code", "message", "correlationId"]
+      }
+    }
+  }
+}

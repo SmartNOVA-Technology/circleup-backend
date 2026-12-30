@@ -14,7 +14,7 @@ async function bootstrap() {
   const config = app.get(ConfigService<Environment, true>);
   configureHttp(
     app,
-    { CORS_ALLOWED_ORIGINS: config.get('CORS_ALLOWED_ORIGINS') } as Environment,
+    { CORS_ALLOWED_ORIGINS: config.get('CORS_ALLOWED_ORIGINS') },
     logger,
   );
   try {

@@ -20,7 +20,20 @@ export function createLogger(destination?: pino.DestinationStream) {
     request(requestId: string, method: string, statusCode: number) {
       logger.info({ requestId, method, statusCode }, 'request completed');
     },
-    event(event: 'application_started' | 'application_start_failed') {
+    event(
+      event:
+        | 'application_started'
+        | 'application_start_failed'
+        | 'customer_email_delivery_failed'
+        | 'management_email_delivery_failed'
+        | 'assistance_worker_batch_failed'
+        | 'assistance_worker_poll_failed'
+        | 'assistance_worker_start_failed'
+        | 'notification_worker_start_failed'
+        | 'notification_worker_poll_failed'
+        | 'file_worker_start_failed'
+        | 'file_worker_poll_failed',
+    ) {
       logger.info({ event });
     },
   };

@@ -19,6 +19,10 @@ jobs:
       TEST_DATABASE_URL: postgresql://circleup:ci-only-password@localhost:5432/circleup_test
       CORS_ALLOWED_ORIGINS: http://localhost:3001
       NODE_ENV: test
+      CUSTOMER_ACCESS_TOKEN_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      MANAGEMENT_ACCESS_TOKEN_SECRET: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      MANAGEMENT_MFA_ENCRYPTION_KEY: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+      CUSTOMER_TOKEN_ISSUER: circleup-backend/customer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,3 +36,12 @@ jobs:
       - run: npm run prisma:validate
       - run: npm test
       - run: npm run test:integration
+      - run: npm run test:domain
+      - run: npm run test:auth
+      - run: npm run openapi:validate
+      - run: npm run test:management
+      - run: npm run test:workspaces
+      - run: npm run test:plans
+      - run: npm run test:assistance
+      - run: npm run test:notifications
+      - run: npm run test:contracts

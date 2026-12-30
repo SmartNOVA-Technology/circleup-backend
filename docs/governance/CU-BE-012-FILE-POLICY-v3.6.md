@@ -1,0 +1,38 @@
+# CircleUp — Secure Files, Chat Attachments and Task Resources v3.6
+
+**Status:** APPROVED business/security requirements (2026-10-25). Implementation not yet verified.
+
+**Authority:** Explicit owner approval plus prior locked `User`/`Profile` PII separation; authenticated customer/staff isolation; CU-CHAT-* v3.4; CU-DM-* v3.5; task creator/assignee/collaborator authorization; soft-deletion/audit; CU-DM-009 v3.6. Unique identifier namespace **CU-FILE-*** avoids colliding with earlier BR-CHAT labels.
+
+### CU-FILE-001 — Storage
+Use private **S3-compatible object storage**; default-deny bucket/container public access. Database stores opaque object keys, purpose/context, owner/actor, size, verified type, status, checksum and lifecycle metadata; do not store file bytes in PostgreSQL. No globally guessable filenames/URLs. Encrypt in transit and at rest, use least-privileged credentials and private endpoint/network rules where available. Provider/vendor selection and regions remain operational gates.
+
+### CU-FILE-002 — Size and type
+Max **25 MB = 25,000,000 bytes per file** (decimal units (1 MB = 1,000,000 bytes), consistently enforced and documented in API/UI). Allow exactly JPEG `.jpg/.jpeg`, PNG `.png`, WebP `.webp`, PDF `.pdf`, DOCX `.docx`, XLSX `.xlsx`, TXT `.txt` for MVP 1.0. Apply strict filename normalization and extension+declared MIME+verified content signatures/file-format inspection; reject mismatches, malformed documents, polyglots where detectable, executables, HTML/SVG/scripts, archives and unsupported types. Never trust client MIME or extension alone. Reject decompression bombs/oversized parsed content and dangerous active embedded features per scanner capabilities; block by default when verification is inconclusive.
+
+### CU-FILE-003 — Per-message attachments
+At most **five distinct attachments per workspace-chat or private-DM message**. Validate atomically at attachment-binding and message creation/edit. Replies count as messages. No limit on the number of messages is implied beyond existing messaging rate rules. Supporting task attachments are allowed for appropriately authorized task participants; their separate count limit is NOT specified by this approval and must be configured conservatively with a documented open decision rather than assuming five automatically.
+
+### CU-FILE-004 — Free-user quota
+Free customers have **500 MB = 500,000,000 bytes** of chargeable retained file storage, tracked per owning customer account (not per workspace); count private/uploads even when referenced in workspaces. Reserve capacity atomically at upload intent to prevent concurrent oversubscription, and reconcile committed objects and abandoned uploads. Enforce actual observed bytes <= reservation/25-MiB cap. Do not reclaim reserved space twice. Storage accounting for shared references must avoid charging bytes multiple times for the *same stored object* to its owner while avoiding free unlimited copies. Premium/organization quotas, grace periods and retention/purge-based quota release remain undecided. For soft-deleted data, reserve quota until authorized physical object purge or another explicitly approved accounting policy, to avoid an unbounded storage loophole.
+
+### CU-FILE-005 — Malware scan and quarantine
+**Every uploaded object must receive a trusted backend/provider malware verdict before it can be previewed, bound to an active message/task as downloadable media, or downloaded.** State machine: `PENDING_UPLOAD → SCANNING → READY | REJECTED` plus terminal/soft-deletion or expired intent as needed; if existing Prisma enums differ, map and document rather than modifying arbitrarily. Clients may never set scan status. Scanner unavailable, timed out, inconclusive or failed = fail closed (not READY). Use object-store event or persisted worker processing with durable retries/timeout monitoring and idempotent finalization. Do not claim AV detection guarantees or treat test mocks as a production scanner. Keep object private/quarantined until clean. Log metadata only; no file contents or sensitive URLs in general logs.
+
+### CU-FILE-006 — Authorization and downloads
+Only currently eligible authenticated customer members (workspace chat), valid accepted and unblocked DM participants (private DM), or properly authorized task participants/creator/admin per locked task rules may access bound files. Recheck **account/session status, contextual visibility, message history epoch/admission, message deletion/moderation, workspace lifecycle, task lifecycle** at every upload intent/finalize/bind, preview, download and signed URL issuance. No OWNER/ADMIN or SUPER_ADMIN DM access merely from role. Signed download URLs must be short-lived with private object keys, never in general logs or event previews; expiry length remains an ops decision. If revocation cannot invalidate an already issued direct signed URL instantly, document TTL/exposure and prefer server-streamed downloads for high-risk situations. Never let a deleted/quarantined attachment bypass checks using a cached link.
+
+### CU-FILE-007 — Upload binding and ownership
+Use an authenticated upload-intent → private upload → finalize/verify → scan → READY → atomic context-binding workflow; ensure single context owner and validated message/task association, same-tenant relationships, no cross-context link reuse without new authorized sharing record. Verify object existence/size/checksum and prevent client object-key substitution. Do not expose untrusted preview in a browser origin with privileged cookies. Object copy/dedup metadata changes must be auditable and idempotent. Unclaimed/expired intents require cleanup (expiry value remains an open policy).
+
+### CU-FILE-008 — Deletion and restoration
+Message/task deletion/soft deletion must make related file access ineligible for normal use according to contextual rights; preserve metadata/evidence under holds and permitted restoration rules. File deletion is soft deletion; physical purge/storage garbage collection requires approved retention/legal-hold/backup procedures and protected worker duties. No automatic hard-delete TTL, destructive purge or inferred right-to-erasure completion in this ticket.
+
+### CU-FILE-009 — Privacy, scanning and audit
+Do not store PII in `User` when it belongs in `Profile`. File names/content can include sensitive PII. Minimize searchable names, log only IDs/metadata, no file bytes, payloads or signed URLs in generic outbox/analytics/errors; preserve separate staff identity and case-linked report access. Record actor/time/context/scan state/transitions/download decisions as appropriate without logging token contents. Legal review of data residency, DPA/processor contracts, DSAR/retention/erasure and incident response remains a launch gate.
+
+### CU-FILE-010 — Safe deployment
+Provider activation requires reviewed private storage policy, scanner trust boundary, credentials, worker supervision, malware and download monitoring, size/quota tests, external network policies, synthetic end-to-end scan evidence, rate/abuse controls and incident/quarantine playbook. Retain a **disabled/fail-closed** adapter configuration if providers are unavailable; no fake readiness or public URL substitutes.
+
+## Explicitly undecided; don't infer approval
+Storage and scan vendors, allowed regions, filename presentation, download signed URL TTL, upload-intent timeout, scan retries/max duration, task attachment count, premium/organization quota, physical purge and retention, evidence access/appeals, encrypted backup disposal, quota release timing (conservative retain-until-purge default), operational billing. Track in `docs/governance/BACKEND-EXIT-GATES.md`.

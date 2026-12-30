@@ -16,34 +16,52 @@ export class SafeExceptionFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
     const status =
       exception instanceof HttpException ? exception.getStatus() : 500;
+    if (status === 429 && exception instanceof HttpException) {
+      const detail = exception.getResponse();
+      if (
+        typeof detail === 'object' &&
+        'retryAfter' in detail &&
+        typeof detail.retryAfter === 'number'
+      )
+        response.setHeader('Retry-After', String(detail.retryAfter));
+    }
     response.status(status).json({
-      error: {
-        code: status,
-        message:
-          status === 400
-            ? 'Invalid request'
-            : status === 404
-              ? 'Not found'
-              : status === 500
-                ? 'Internal server error'
-                : 'Request failed',
-      },
-      requestId: response.getHeader('x-request-id'),
+      code: `HTTP_${status}`,
+      message:
+        status === 400
+          ? 'Invalid request'
+          : status === 404
+            ? 'Not found'
+            : status === 500
+              ? 'Internal server error'
+              : 'Request failed',
+      correlationId: response.getHeader('x-request-id'),
     });
   }
 }
 export function configureHttp(
   app: INestApplication,
-  env: Environment,
+  env: Pick<Environment, 'CORS_ALLOWED_ORIGINS'>,
   logger = createLogger(),
 ) {
   app.use((request: Request, response: Response, next: NextFunction) => {
-    const candidate = request.headers['x-request-id'];
-    const requestId =
-      typeof candidate === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(candidate)
-        ? candidate
-        : randomUUID();
+    // Caller-controlled correlation text could contain credentials or PII.
+    const requestId = randomUUID();
     response.setHeader('x-request-id', requestId);
+    if (
+      request.path === '/api/v1/me/privacy' ||
+      request.path.startsWith('/api/v1/me/privacy/') ||
+      request.path.startsWith('/api/v1/dm') ||
+      request.path.startsWith('/api/v1/files') ||
+      request.path.startsWith('/api/v1/notifications') ||
+      request.path.startsWith('/api/v1/notification-preferences') ||
+      request.path.startsWith('/api/v1/moderation/') ||
+      request.path.startsWith('/api/v1/management/moderation/') ||
+      request.path.startsWith('/api/v1/management/delivery') ||
+      request.path === '/api/v1/workspaces' ||
+      request.path.startsWith('/api/v1/workspaces/')
+    )
+      response.setHeader('Cache-Control', 'no-store');
     response.on('finish', () =>
       logger.request(requestId, request.method, response.statusCode),
     );

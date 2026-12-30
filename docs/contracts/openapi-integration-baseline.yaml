@@ -1,0 +1,617 @@
+openapi: 3.0.3
+info:
+  title: CircleUp API Integration Baseline
+  version: 0.1.0-draft
+  description: Route inventory and shared auth response baseline; unfinished per-endpoint
+    DTOs MUST be completed before contract freeze.
+servers:
+- url: https://api.example.invalid
+tags:
+- name: Customer
+- name: Management
+paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Customer
+      summary: Register customer
+      operationId: post__api_v1_auth_register
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+  /api/v1/auth/verify-email:
+    post:
+      tags:
+      - Customer
+      summary: Verify email
+      operationId: post__api_v1_auth_verify_email
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Customer
+      summary: Customer login
+      operationId: post__api_v1_auth_login
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Customer
+      summary: Rotate customer refresh token
+      operationId: post__api_v1_auth_refresh
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Customer
+      summary: Logout customer
+      operationId: post__api_v1_auth_logout
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/me:
+    get:
+      tags:
+      - Customer
+      summary: Current customer
+      operationId: get__api_v1_me
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces:
+    get:
+      tags:
+      - Customer
+      summary: List member workspaces
+      operationId: get__api_v1_workspaces
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+    post:
+      tags:
+      - Customer
+      summary: Create workspace
+      operationId: post__api_v1_workspaces
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/invitations:
+    post:
+      tags:
+      - Customer
+      summary: Create email-bound workspace invitation
+      operationId: post__api_v1_workspaces__workspaceId__invitations
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/invitations/accept:
+    post:
+      tags:
+      - Customer
+      summary: Accept invitation
+      operationId: post__api_v1_workspaces_invitations_accept
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans:
+    get:
+      tags:
+      - Customer
+      summary: List workspace plans
+      operationId: get__api_v1_workspaces__workspaceId__plans
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+    post:
+      tags:
+      - Customer
+      summary: Create plan
+      operationId: post__api_v1_workspaces__workspaceId__plans
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}:
+    patch:
+      tags:
+      - Customer
+      summary: Edit active plan
+      operationId: patch__api_v1_workspaces__workspaceId__plans__planId
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/archive:
+    post:
+      tags:
+      - Customer
+      summary: Archive plan
+      operationId: post__api_v1_workspaces__workspaceId__plans__planId__archive
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/progress:
+    get:
+      tags:
+      - Customer
+      summary: Calculate plan progress
+      operationId: get__api_v1_workspaces__workspaceId__plans__planId__progress
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/tasks:
+    post:
+      tags:
+      - Customer
+      summary: Create task
+      operationId: post__api_v1_workspaces__workspaceId__plans__planId__tasks
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/tasks/{taskId}/status:
+    patch:
+      tags:
+      - Customer
+      summary: Change task status
+      operationId: patch__api_v1_workspaces__workspaceId__plans__planId__tasks__taskId__status
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/tasks/{taskId}/claim:
+    post:
+      tags:
+      - Customer
+      summary: Volunteer for unassigned task
+      operationId: post__api_v1_workspaces__workspaceId__plans__planId__tasks__taskId__claim
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/tasks/{taskId}/assistance:
+    post:
+      tags:
+      - Customer
+      summary: Request helper
+      operationId: post__api_v1_workspaces__workspaceId__plans__planId__tasks__taskId__assistance
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/tasks/{taskId}/assistance/{requestId}/accept:
+    post:
+      tags:
+      - Customer
+      summary: Helper accept
+      operationId: post__api_v1_workspaces__workspaceId__plans__planId__tasks__taskId__assistance__requestId__accept
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/workspaces/{workspaceId}/plans/{planId}/tasks/{taskId}/assistance/{requestId}/reject:
+    post:
+      tags:
+      - Customer
+      summary: Reviewer reject
+      operationId: post__api_v1_workspaces__workspaceId__plans__planId__tasks__taskId__assistance__requestId__reject
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - customerBearer: []
+  /api/v1/management/auth/login:
+    post:
+      tags:
+      - Management
+      summary: Staff login challenge
+      operationId: post__api_v1_management_auth_login
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+  /api/v1/management/auth/mfa/verify:
+    post:
+      tags:
+      - Management
+      summary: Verify staff MFA
+      operationId: post__api_v1_management_auth_mfa_verify
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+  /api/v1/management/auth/first-login/password:
+    post:
+      tags:
+      - Management
+      summary: Rotate seeded password
+      operationId: post__api_v1_management_auth_first_login_password
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - staffBearer: []
+  /api/v1/management/auth/first-login/mfa/enroll:
+    post:
+      tags:
+      - Management
+      summary: Enroll verified MFA
+      operationId: post__api_v1_management_auth_first_login_mfa_enroll
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - staffBearer: []
+  /api/v1/management/me:
+    get:
+      tags:
+      - Management
+      summary: Current staff identity
+      operationId: get__api_v1_management_me
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - staffBearer: []
+  /api/v1/management/staff:
+    get:
+      tags:
+      - Management
+      summary: List staff
+      operationId: get__api_v1_management_staff
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - staffBearer: []
+  /api/v1/management/staff/invitations:
+    post:
+      tags:
+      - Management
+      summary: Invite staff
+      operationId: post__api_v1_management_staff_invitations
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - staffBearer: []
+  /api/v1/management/operations/health:
+    get:
+      tags:
+      - Management
+      summary: Operational health
+      operationId: get__api_v1_management_operations_health
+      responses:
+        '200':
+          description: Successful response (DTO requires final schema before code
+            freeze)
+        '400':
+          description: Validation failure
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+      security:
+      - staffBearer: []
+components:
+  securitySchemes:
+    customerBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    staffBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiError:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+    TaskStatus:
+      type: string
+      enum:
+      - TODO
+      - IN_PROGRESS
+      - COMPLETED
+    AssistanceRequestStatus:
+      type: string
+      enum:
+      - PENDING_HELPER
+      - PENDING_APPROVAL
+      - APPROVED
+      - AUTO_APPROVED
+      - REJECTED
+      - DECLINED
+      - CANCELLED
