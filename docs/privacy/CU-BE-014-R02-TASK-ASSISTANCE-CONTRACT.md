@@ -25,6 +25,7 @@ Status: **product direction supplied; execution and integration are not yet auth
 ## Mandatory implementation boundary
 
 Before changing runtime behavior, inspect and reconcile:
+
 - `docs/governance/LOCKED-RULES.md`, `docs/plans/behavior.md`, current assistance service/worker and the existing BR-MEMBER-001 departure logic.
 - `docs/privacy/CU-BE-014-DECISION-REGISTER.md`, R-01 preparation contract, A.2 lifecycle design, identity/session and worker fencing.
 - Task.assigneeId, status, assignmentSource, collaborator history, assistance request state/timers, and PostgreSQL invariants.
